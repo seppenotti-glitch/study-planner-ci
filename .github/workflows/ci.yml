@@ -1,0 +1,80 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint и автотесты
+    runs-on: ubuntu-latest
+    steps:
+      - name: Получение кода
+        uses: actions/checkout@v4
+      - name: Установка Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Проверка синтаксиса и файлов сайта
+        run: npm run lint
+      - name: Автотесты
+        run: npm test
+
+  docker:
+    name: Сборка и проверка Docker-образа
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Сборка образа
+        run: docker build -t study-planner:${{ github.sha }} .
+      - name: Запуск контейнера и smoke-тест
+        run: |
+          docker run -d --name app -p 8080:80 study-planner:${{ github.sha }}
+          sleep 3
+          curl -fsS http://localhost:8080/ | grep -q "StudyPlanner"
+          curl -fsS -o /dev/null http://localhost:8080/src/logic.js
+          echo "Контейнер отвечает"
+      - name: Остановка контейнера
+        if: always()
+        run: docker rm -f app || true
+
+  build:
+    name: Подготовка сборки
+    needs: [test, docker]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Сборка каталога _site
+        run: |
+          mkdir -p _site
+          cp -r index.html css src _site/
+      - name: Сохранение артефакта для Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Публикация на GitHub Pages
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Деплой
+        id: deployment
+        uses: actions/deploy-pages@v4
