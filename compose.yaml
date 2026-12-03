@@ -1,0 +1,8 @@
+services:
+  web:
+    build: .
+    image: study-planner:latest
+    container_name: study-planner
+    ports:
+      - "8080:80"
+    restart: unless-stopped
