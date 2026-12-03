@@ -29,8 +29,10 @@ test('US1: пустое название не принимается', () => {
 });
 
 test('US1: граница длины названия 100/101 символ', () => {
-  assert.equal(validateTask({ title: 'а'.repeat(TITLE_MAX), subject: 'Физика', deadline: TODAY }, TODAY).ok, true);
-  assert.equal(validateTask({ title: 'а'.repeat(TITLE_MAX + 1), subject: 'Физика', deadline: TODAY }, TODAY).ok, false);
+  // Требование из критерия приемки: допустимо ровно 100 символов, 101 — ошибка
+  assert.equal(TITLE_MAX, 100);
+  assert.equal(validateTask({ title: 'а'.repeat(100), subject: 'Физика', deadline: TODAY }, TODAY).ok, true);
+  assert.equal(validateTask({ title: 'а'.repeat(101), subject: 'Физика', deadline: TODAY }, TODAY).ok, false);
 });
 
 test('US1: срок в прошлом и пустой предмет отклоняются', () => {
