@@ -1,7 +1,7 @@
 // Чистая бизнес-логика StudyPlanner. Не зависит от DOM, поэтому покрыта автотестами.
 
 export const SUBJECTS = ['Математика', 'Программирование', 'Физика', 'Английский язык', 'История', 'Литература'];
-export const TITLE_MAX = 50;
+export const TITLE_MAX = 100;
 export const ROLES = { STUDENT: 'student', CURATOR: 'curator' };
 
 /** Право изменять данные есть только у студента. Куратор работает в режиме просмотра. */
